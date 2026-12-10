@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 
+import { boardFromRows } from "@/lib/omok/test-board";
 import { createBoard, type Board, type Color, type Point } from "@/lib/omok/board";
-import { createMatch, currentSeat, playMove, type MatchState } from "@/lib/omok/match";
+import { createMatch, currentSeat, forfeit, playMove, type MatchState } from "@/lib/omok/match";
 
 const at = (row: number, col: number): Point => ({ row, col });
 
@@ -171,12 +172,11 @@ describe("승부와 순위", () => {
       at(7, 3), at(0, 0), at(14, 0),
       at(7, 4), at(0, 2), at(14, 2),
       at(7, 5), at(0, 4), at(14, 4),
-      at(7, 6), at(0, 6), at(14, 6),
-      at(7, 7),
+      at(7, 6),
     );
     expect(firstWin.outcome).toBeNull();
     expect(firstWin.ranks).toEqual({ black: 1 });
-    expect(firstWin.board.cells[7 * 15 + 7]).toBe("black");
+    expect(firstWin.board.cells[7 * 15 + 6]).toBe("black");
     expect(currentSeat(firstWin)?.id).toBe("white");
 
     const afterWhite = play(firstWin, at(1, 0));
@@ -192,8 +192,7 @@ describe("승부와 순위", () => {
       at(7, 3), at(0, 0), at(14, 0),
       at(7, 4), at(0, 2), at(14, 2),
       at(7, 5), at(0, 4), at(14, 4),
-      at(7, 6), at(0, 6), at(14, 6),
-      at(7, 7),
+      at(7, 6),
     );
     expect(match.outcome).toBe("draw");
     expect(match.turn).toBeNull();
@@ -201,22 +200,71 @@ describe("승부와 순위", () => {
     expect(match.winningLines.map((entry) => entry.seatId)).toEqual(["black"]);
   });
 
-  test("1:1:1에서 다음 5목을 만든 자리가 2위, 남은 자리가 3위다", () => {
+  test("1:1:1에서 다음 4목을 만든 자리가 2위, 남은 자리가 3위다", () => {
     const match = play(
       createMatch("1v1v1", "white"),
       at(7, 3), at(0, 0), at(14, 0),
       at(7, 4), at(0, 1), at(14, 2),
       at(7, 5), at(0, 2), at(14, 4),
-      at(7, 6), at(0, 3), at(14, 6),
-      at(7, 7), // black wins
-      at(2, 0), // white blocks nothing, red to move
-      at(14, 8),
-      at(0, 4), // white makes a five
+      at(7, 6), // black wins
+      at(0, 3), // white makes a four
     );
     expect(match.outcome).toBe("decided");
     expect(match.turn).toBeNull();
     expect(match.ranks).toEqual({ black: 1, white: 2, red: 3 });
     expect(match.winningLines.map((entry) => entry.seatId)).toEqual(["black", "white"]);
+  });
+});
+
+describe("1:1:1의 4목", () => {
+  test("1:1:1은 4목이 승리 조건이고 1:1과 2:2는 5목이다", () => {
+    expect(createMatch("1v1v1", "black").winLength).toBe(4);
+    expect(createMatch("1v1", "black").winLength).toBe(5);
+    expect(createMatch("2v2", "black").winLength).toBe(5);
+  });
+
+  test("1:1:1에서 다섯 개 이은 줄은 승리가 아니다", () => {
+    const board = boardFromRows(["BB.BB"]);
+    const result = play({ ...createMatch("1v1v1", "black"), board }, at(0, 2));
+    expect(result.outcome).toBeNull();
+    expect(result.ranks).toEqual({});
+  });
+
+  test("1:1:1에는 3-3 금수가 없다", () => {
+    // Black E3, E4, C5, D5 -> E5 makes two open threes, a 3-3 in 1:1.
+    const board = boardFromRows(["", "", "....B", "....B", "..BB"]);
+    expect(playMove({ ...createMatch("1v1", "black"), board }, at(4, 4)).ok).toBe(false);
+    expect(playMove({ ...createMatch("1v1v1", "black"), board }, at(4, 4)).ok).toBe(true);
+  });
+});
+
+describe("포기", () => {
+  test("1:1에서 포기하면 상대가 1위, 포기한 쪽이 2위로 끝난다", () => {
+    const match = forfeit(createMatch("1v1", "black"), "black");
+    expect(match.outcome).toBe("forfeit");
+    expect(match.turn).toBeNull();
+    expect(match.ranks).toEqual({ black: 2, white: 1 });
+  });
+
+  test("2:2에서 포기하면 같은 팀이 함께 2위가 된다", () => {
+    const match = forfeit(createMatch("2v2", "white"), "white-1");
+    expect(match.ranks).toEqual({ "black-1": 1, "black-2": 1, "white-1": 2, "white-2": 2 });
+  });
+
+  test("1:1:1에서 포기하면 내가 3위이고 나머지가 1위를 나눈다", () => {
+    const match = forfeit(createMatch("1v1v1", "red"), "red");
+    expect(match.ranks).toEqual({ black: 1, white: 1, red: 3 });
+  });
+
+  test("1:1:1에서 이미 1위가 나온 뒤 포기하면 그 순위는 그대로이고 남은 자리가 2위, 내가 3위다", () => {
+    const state: MatchState = { ...createMatch("1v1v1", "red"), ranks: { black: 1 }, turn: 2 };
+    const match = forfeit(state, "red");
+    expect(match.ranks).toEqual({ black: 1, white: 2, red: 3 });
+  });
+
+  test("끝난 판이나 이미 순위가 난 자리는 포기할 수 없다", () => {
+    const over = forfeit(createMatch("1v1", "black"), "black");
+    expect(forfeit(over, "black")).toBe(over);
   });
 });
 
@@ -258,7 +306,7 @@ describe("무승부", () => {
 
   test("1:1:1에서 마지막 빈 칸으로 1위가 나오면 남은 두 자리가 공동 2위로 끝난다", () => {
     const board = patternBoard(["black", "white", "red"]);
-    [1, 2, 3, 4].forEach((col) => (board.cells[col] = "black"));
+    [1, 2, 3].forEach((col) => (board.cells[col] = "black"));
     board.cells[0] = null;
     const result = play({ ...createMatch("1v1v1", "white"), board }, at(0, 0));
     expect(result.outcome).toBe("draw");

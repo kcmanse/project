@@ -51,7 +51,8 @@ describe("대국 화면", () => {
     choose("내 색", "백");
     fireEvent.click(screen.getByRole("button", { name: "대국 시작" }));
 
-    expect(screen.getByText(/흑 차례 · 엔진 플레이어/)).toBeInTheDocument();
+    expect(screen.getByText("흑 차례")).toBeInTheDocument();
+    expect(screen.getByText(/엔진 플레이어가 두는 중/)).toBeInTheDocument();
     fireEvent.click(within(board()).getByRole("button", { name: "A1 빈 자리" }));
     expect(stones()).toHaveLength(0);
 
@@ -59,6 +60,7 @@ describe("대국 화면", () => {
     expect(stones()).toHaveLength(0);
     act(() => vi.advanceTimersByTime(1));
     expect(stones()).toHaveLength(1);
+    expect(screen.getByText("백 차례")).toBeInTheDocument();
     expect(screen.getByText(/내 차례입니다/)).toBeInTheDocument();
     expect(board().querySelector("[data-last-move]")).not.toBeNull();
 
