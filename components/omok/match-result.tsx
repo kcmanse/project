@@ -1,0 +1,56 @@
+import { SeatName } from "@/components/omok/seat-list";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { MatchState } from "@/lib/omok/match";
+import { controllerLabel } from "@/lib/omok/labels";
+
+type MatchResultProps = {
+  match: MatchState;
+  onReplay: () => void;
+  onChangeSettings: () => void;
+};
+
+export function MatchResult({ match, onReplay, onChangeSettings }: MatchResultProps) {
+  const me = match.seats.find((seat) => seat.controller === "human")!;
+  const standings = [...match.seats].sort((a, b) => match.ranks[a.id] - match.ranks[b.id]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{match.outcome === "draw" ? "무승부로 끝났습니다" : "대국 결과"}</CardTitle>
+        <CardDescription>나는 {match.ranks[me.id]}위입니다.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol aria-label="순위" className="flex flex-col gap-2 text-sm">
+          {standings.map((seat) => (
+            <li key={seat.id} className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-3">
+                <span className="w-8 font-semibold tabular-nums">{match.ranks[seat.id]}위</span>
+                <SeatName seat={seat} mode={match.mode} />
+              </span>
+              <Badge variant={seat.controller === "human" ? "default" : "outline"}>
+                {controllerLabel(seat)}
+              </Badge>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+      <CardFooter className="flex flex-col gap-2 sm:flex-row">
+        <Button className="w-full sm:flex-1" onClick={onReplay}>
+          같은 설정으로 다시 하기
+        </Button>
+        <Button variant="outline" className="w-full sm:flex-1" onClick={onChangeSettings}>
+          대전 방식 다시 고르기
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
