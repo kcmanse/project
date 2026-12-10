@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { MatchResult } from "@/components/omok/match-result";
 import { MatchSetup, type MatchSettings } from "@/components/omok/match-setup";
 import { OmokBoard } from "@/components/omok/omok-board";
+import { TurnOrder } from "@/components/omok/turn-order";
 import { SeatList, SeatName, StoneSwatch } from "@/components/omok/seat-list";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -107,6 +108,7 @@ export function OmokGame() {
             <span className="ml-auto text-muted-foreground">마지막 수: {seatLabel(lastSeat)}</span>
           )}
         </div>
+        <TurnOrder match={match} />
         <OmokBoard
           board={match.board}
           lastMove={lastMove?.point ?? null}
