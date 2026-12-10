@@ -11,6 +11,9 @@ import { currentSeat, type MatchState } from "@/lib/omok/match";
 
 export type EngineMove = { point: Point; kind: "five" | "block" | "plan" | "wild" };
 
+// Long enough to follow each engine move by eye, even several in a row.
+export const ENGINE_DELAY_MS = 800;
+
 // Roughly one move in seven is a wild one. Tune after playing.
 export const WILD_RATE = 0.15;
 // Points this close to the best score count as standard candidates; a wild

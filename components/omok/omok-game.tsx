@@ -9,12 +9,10 @@ import { SeatList, SeatName } from "@/components/omok/seat-list";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Point } from "@/lib/omok/board";
-import { chooseEngineMove } from "@/lib/omok/engine";
+import { chooseEngineMove, ENGINE_DELAY_MS } from "@/lib/omok/engine";
 import { createMatch, currentSeat, playMove, type MatchState } from "@/lib/omok/match";
 import { MODE_LABEL, seatLabel } from "@/lib/omok/labels";
 
-// Long enough to follow each engine move by eye, even several in a row.
-export const ENGINE_DELAY_MS = 800;
 
 const DEFAULT_SETTINGS: MatchSettings = { mode: "1v1", color: "black" };
 

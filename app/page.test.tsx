@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import Home from "@/app/page";
-import { ENGINE_DELAY_MS } from "@/components/omok/omok-game";
+import { ENGINE_DELAY_MS } from "@/lib/omok/engine";
 
 const board = () => screen.getByRole("group", { name: "오목판" });
 const stones = () => board().querySelectorAll("[data-stone]");

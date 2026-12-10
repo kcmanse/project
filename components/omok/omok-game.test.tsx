@@ -1,13 +1,15 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { ENGINE_DELAY_MS, OmokGame } from "@/components/omok/omok-game";
+import { OmokGame } from "@/components/omok/omok-game";
+import { ENGINE_DELAY_MS } from "@/lib/omok/engine";
 
 // The engine is replaced by one that plays along the bottom row, so the
 // human's shape in the top-left stays untouched.
-vi.mock("@/lib/omok/engine", () => {
+vi.mock("@/lib/omok/engine", async (importOriginal) => {
   let col = 0;
   return {
+    ...(await importOriginal<typeof import("@/lib/omok/engine")>()),
     chooseEngineMove: () => ({ point: { row: 14, col: col++ }, kind: "plan" }),
   };
 });
