@@ -39,6 +39,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-omok-board: var(--omok-board);
+  --color-omok-line: var(--omok-line);
+  --color-omok-black: var(--omok-black);
+  --color-omok-white: var(--omok-white);
+  --color-omok-red: var(--omok-red);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -81,6 +86,12 @@
   --sidebar-ring: oklch(0.737 0.021 106.9);
   --background: oklch(1 0 0);
   --foreground: oklch(0.153 0.006 107.1);
+  /* Omok board surface and stones (custom game surface). */
+  --omok-board: oklch(0.86 0.09 80);
+  --omok-line: oklch(0.42 0.06 60);
+  --omok-black: oklch(0.2 0 0);
+  --omok-white: oklch(0.98 0 0);
+  --omok-red: oklch(0.58 0.21 25);
 }
 
 .dark {
@@ -115,6 +126,11 @@
   --sidebar-accent-foreground: oklch(0.988 0.003 106.5);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.58 0.031 107.3);
+  --omok-board: oklch(0.62 0.08 75);
+  --omok-line: oklch(0.3 0.04 60);
+  --omok-black: oklch(0.16 0 0);
+  --omok-white: oklch(0.96 0 0);
+  --omok-red: oklch(0.6 0.2 25);
 }
 
 @layer base {
