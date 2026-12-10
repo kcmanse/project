@@ -5,13 +5,15 @@ import { useEffect, useState } from "react";
 import { MatchResult } from "@/components/omok/match-result";
 import { MatchSetup, type MatchSettings } from "@/components/omok/match-setup";
 import { OmokBoard } from "@/components/omok/omok-board";
-import { SeatList, SeatName } from "@/components/omok/seat-list";
+import { SeatList, SeatName, StoneSwatch } from "@/components/omok/seat-list";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Point } from "@/lib/omok/board";
 import { chooseEngineMove, ENGINE_DELAY_MS } from "@/lib/omok/engine";
-import { createMatch, currentSeat, playMove, type MatchState } from "@/lib/omok/match";
+import { createMatch, currentSeat, forfeit, playMove, type MatchState } from "@/lib/omok/match";
 import { MODE_LABEL, seatLabel } from "@/lib/omok/labels";
+import { cn } from "@/lib/utils";
 
 
 const DEFAULT_SETTINGS: MatchSettings = { mode: "1v1", color: "black" };
@@ -20,6 +22,7 @@ export function OmokGame() {
   const [settings, setSettings] = useState<MatchSettings>(DEFAULT_SETTINGS);
   const [match, setMatch] = useState<MatchState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmingForfeit, setConfirmingForfeit] = useState(false);
 
   useEffect(() => {
     if (match === null || currentSeat(match)?.controller !== "engine") return;
@@ -34,7 +37,16 @@ export function OmokGame() {
   function start(next: MatchSettings) {
     setSettings(next);
     setNotice(null);
+    setConfirmingForfeit(false);
     setMatch(createMatch(next.mode, next.color));
+  }
+
+  function giveUp() {
+    if (match === null) return;
+    const me = match.seats.find((candidate) => candidate.controller === "human")!;
+    setNotice(null);
+    setConfirmingForfeit(false);
+    setMatch(forfeit(match, me.id));
   }
 
   function play(point: Point) {
@@ -69,20 +81,32 @@ export function OmokGame() {
         aria-label="대국"
         className="mx-auto flex w-full max-w-[min(42rem,calc(100svh-9rem))] flex-col gap-3 lg:mx-0"
       >
-        <p aria-live="polite" className="flex min-h-6 flex-wrap items-center gap-x-2 text-sm">
+        <div
+          aria-live="polite"
+          className={cn(
+            "flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 text-sm",
+            seat?.controller === "human" ? "border-primary bg-muted" : "bg-card",
+          )}
+        >
           {seat === null ? (
             <span className="font-medium">대국이 끝났습니다.</span>
-          ) : seat.controller === "human" ? (
-            <span className="font-medium">내 차례입니다. 빈 교차점에 돌을 놓으세요.</span>
           ) : (
-            <span className="font-medium">
-              {seatLabel(seat)} 차례 · 엔진 플레이어가 두는 중입니다.
-            </span>
+            <>
+              <StoneSwatch color={seat.color} className="size-6" />
+              <span className="flex flex-col">
+                <span className="text-base font-semibold">{seatLabel(seat)} 차례</span>
+                <span className="font-medium">
+                  {seat.controller === "human"
+                    ? "내 차례입니다. 빈 교차점에 돌을 놓으세요."
+                    : "엔진 플레이어가 두는 중입니다."}
+                </span>
+              </span>
+            </>
           )}
           {lastSeat && (
-            <span className="text-muted-foreground">마지막 수: {seatLabel(lastSeat)}</span>
+            <span className="ml-auto text-muted-foreground">마지막 수: {seatLabel(lastSeat)}</span>
           )}
-        </p>
+        </div>
         <OmokBoard
           board={match.board}
           lastMove={lastMove?.point ?? null}
@@ -116,6 +140,24 @@ export function OmokGame() {
               </Alert>
             )}
             <SeatList match={match} />
+            {match.outcome === null &&
+              (confirmingForfeit ? (
+                <div className="flex flex-col gap-2 rounded-xl border border-destructive/40 p-3 text-sm">
+                  <p className="font-medium">정말 포기할까요? 이번 판은 지는 것으로 끝납니다.</p>
+                  <div className="flex gap-2">
+                    <Button variant="destructive" className="flex-1" onClick={giveUp}>
+                      포기 확정
+                    </Button>
+                    <Button variant="outline" className="flex-1" onClick={() => setConfirmingForfeit(false)}>
+                      계속 두기
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button variant="outline" onClick={() => setConfirmingForfeit(true)}>
+                  포기하기
+                </Button>
+              ))}
           </CardContent>
         </Card>
       </aside>

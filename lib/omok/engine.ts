@@ -30,7 +30,7 @@ const DIRECTIONS: ReadonlyArray<readonly [number, number]> = [
 export function chooseEngineMove(state: MatchState, random: () => number): EngineMove {
   const seat = currentSeat(state);
   if (seat === null) throw new Error("the match is over");
-  const { board } = state;
+  const { board, winLength } = state;
   const own = seat.color;
   const opponents = [
     ...new Set(
@@ -40,8 +40,8 @@ export function chooseEngineMove(state: MatchState, random: () => number): Engin
     ),
   ];
 
-  const legal = legalMoves(board, own);
-  const ranked = rankCandidates(board, legal, own, opponents);
+  const legal = legalMoves(board, own, winLength);
+  const ranked = rankCandidates(board, legal, own, opponents, winLength);
 
   if (random() < WILD_RATE) {
     const standard = new Set(ranked.slice(0, STANDARD_CANDIDATES).map(key));
@@ -51,11 +51,11 @@ export function chooseEngineMove(state: MatchState, random: () => number): Engin
     }
   }
 
-  const five = legal.find((point) => evaluateMove(board, point, own).kind === "five");
+  const five = legal.find((point) => evaluateMove(board, point, own, winLength).kind === "five");
   if (five) return { point: five, kind: "five" };
 
   for (const color of opponents) {
-    const threat = legal.find((point) => evaluateMove(board, point, color).kind === "five");
+    const threat = legal.find((point) => evaluateMove(board, point, color, winLength).kind === "five");
     if (threat) return { point: threat, kind: "block" };
   }
 
@@ -66,18 +66,24 @@ const key = ({ row, col }: Point) => `${row},${col}`;
 
 // Legal points near existing stones, best first. An empty board yields the
 // center.
-function rankCandidates(board: Board, legal: Point[], own: Color, opponents: Color[]): Point[] {
+function rankCandidates(
+  board: Board,
+  legal: Point[],
+  own: Color,
+  opponents: Color[],
+  winLength: number,
+): Point[] {
   const near = legal.filter((point) => hasNeighbor(board, point, 2));
   if (near.length === 0) {
     const center = { row: Math.floor(board.size / 2), col: Math.floor(board.size / 2) };
-    return isLegalMove(board, center, own) ? [center] : legal.slice(0, 1);
+    return isLegalMove(board, center, own, winLength) ? [center] : legal.slice(0, 1);
   }
   const center = (board.size - 1) / 2;
   const scored = near.map((point) => {
-    const attack = shapeScore(board, point, own);
+    const attack = shapeScore(board, point, own, winLength);
     // Guard against the most dangerous opponent only; summing over two
     // opponents in 1:1:1 made every engine purely defensive.
-    const defense = Math.max(0, ...opponents.map((color) => shapeScore(board, point, color)));
+    const defense = Math.max(0, ...opponents.map((color) => shapeScore(board, point, color, winLength)));
     const centrality = -(Math.abs(point.row - center) + Math.abs(point.col - center)) * 0.01;
     return { point, score: attack + defense * 0.5 + centrality };
   });
@@ -97,7 +103,7 @@ function hasNeighbor(board: Board, point: Point, distance: number): boolean {
 
 // How much a stone of `color` at `point` would build, summed over the four
 // lines: longer runs with more open ends score higher.
-function shapeScore(board: Board, point: Point, color: Color): number {
+function shapeScore(board: Board, point: Point, color: Color, winLength: number): number {
   let score = 0;
   for (const [dr, dc] of DIRECTIONS) {
     let length = 1;
@@ -111,19 +117,21 @@ function shapeScore(board: Board, point: Point, color: Color): number {
       const end = cellAt(board, { row: point.row + dr * step * sign, col: point.col + dc * step * sign });
       if (end === null) open++;
     }
-    score += runValue(length, open);
+    score += runValue(length, open, winLength);
   }
   return score;
 }
 
-function runValue(length: number, open: number): number {
-  if (length === 5) return 1_000_000;
-  if (length > 5 || open === 0) return 0;
+// Run lengths are scored by how far they are from winning, so the same table
+// serves any win length.
+function runValue(length: number, open: number, winLength: number): number {
+  if (length === winLength) return 1_000_000;
+  if (length > winLength || open === 0) return 0;
   const table: Record<number, [number, number]> = {
-    4: [5_000, 50_000],
-    3: [300, 3_000],
-    2: [30, 200],
-    1: [2, 10],
+    1: [5_000, 50_000],
+    2: [300, 3_000],
+    3: [30, 200],
+    4: [2, 10],
   };
-  return table[length][open - 1];
+  return table[winLength - length][open - 1];
 }

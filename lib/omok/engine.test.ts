@@ -35,7 +35,7 @@ function simulate(mode: Mode, random: () => number) {
   while (state.outcome === null) {
     const seat = currentSeat(state)!;
     const move = chooseEngineMove(state, random);
-    expect(isLegalMove(state.board, move.point, seat.color)).toBe(true);
+    expect(isLegalMove(state.board, move.point, seat.color, state.winLength)).toBe(true);
     const result = playMove(state, move.point);
     if (!result.ok) throw new Error(`engine move rejected: ${result.reason}`);
     kinds.push(move.kind);
@@ -62,17 +62,17 @@ describe("기본 대응", () => {
     expect(chooseEngineMove(state, steady)).toEqual({ point: at(0, 4), kind: "five" });
   });
 
-  test("1:1:1에서는 차례에 남은 모든 상대 색의 5목을 막는다", () => {
+  test("1:1:1에서는 차례에 남은 모든 상대 색의 4목을 막는다", () => {
     // Red (turn 2) must stop white's four even though black is also present.
-    const state = withBoard("1v1v1", ["", "", "B..B", "", "", ".WWWW", "", "R"], 2);
+    const state = withBoard("1v1v1", ["", "", "B..B", "", "", ".WWW", "", "R"], 2);
     const move = chooseEngineMove(state, steady);
     expect(move.kind).toBe("block");
-    expect([at(5, 0), at(5, 5)]).toContainEqual(move.point);
+    expect([at(5, 0), at(5, 4)]).toContainEqual(move.point);
   });
 
   test("이미 1위로 빠진 색의 줄은 막지 않는다", () => {
     const state: MatchState = {
-      ...withBoard("1v1v1", ["", "", "", "", "", ".WWWW.", "", "", "", "RR"], 2),
+      ...withBoard("1v1v1", ["", "", "", "", "", ".WWW.", "", "", "", "RR"], 2),
       ranks: { white: 1 },
     };
     expect(chooseEngineMove(state, steady).kind).not.toBe("block");

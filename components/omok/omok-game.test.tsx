@@ -45,3 +45,27 @@ test("금수 자리에 두려고 하면 돌이 놓이지 않고 이유가 보이
   fireEvent.click(point("A1"));
   expect(screen.queryByText("3-3 금지")).toBeNull();
 });
+
+test("포기하기는 한 번 더 확인한 뒤 판을 끝내고 결과를 보여 준다", () => {
+  render(<OmokGame />);
+  fireEvent.click(screen.getByRole("button", { name: "대국 시작" }));
+
+  // Asking again keeps playing.
+  fireEvent.click(screen.getByRole("button", { name: "포기하기" }));
+  fireEvent.click(screen.getByRole("button", { name: "계속 두기" }));
+  expect(screen.getByRole("button", { name: "포기하기" })).toBeInTheDocument();
+  expect(screen.queryByText("포기했습니다")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "포기하기" }));
+  fireEvent.click(screen.getByRole("button", { name: "포기 확정" }));
+
+  expect(screen.getByText("포기했습니다")).toBeInTheDocument();
+  expect(screen.getByText("나는 2위입니다.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "포기하기" })).toBeNull();
+  expect(screen.getByText("대국이 끝났습니다.")).toBeInTheDocument();
+
+  // The engine no longer plays once the match is over.
+  const stones = board().querySelectorAll("[data-stone]").length;
+  act(() => vi.advanceTimersByTime(ENGINE_DELAY_MS * 3));
+  expect(board().querySelectorAll("[data-stone]")).toHaveLength(stones);
+});

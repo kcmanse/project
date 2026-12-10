@@ -10,8 +10,13 @@ const SWATCH_CLASS: Record<Color, string> = {
   red: "bg-omok-red",
 };
 
-export function StoneSwatch({ color }: { color: Color }) {
-  return <span aria-hidden className={cn("size-3.5 shrink-0 rounded-full", SWATCH_CLASS[color])} />;
+export function StoneSwatch({ color, className }: { color: Color; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("size-3.5 shrink-0 rounded-full", SWATCH_CLASS[color], className)}
+    />
+  );
 }
 
 export function SeatName({ seat, mode }: { seat: Seat; mode: MatchState["mode"] }) {

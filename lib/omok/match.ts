@@ -4,6 +4,7 @@ import {
   isBoardFull,
   legalMoves,
   placeStone,
+  WIN_LENGTH,
   type Board,
   type Color,
   type Point,
@@ -21,13 +22,15 @@ export type Seat = {
 
 export type MatchState = {
   mode: Mode;
+  // Stones in a row that win: 5 normally, 4 in 1:1:1.
+  winLength: number;
   board: Board;
   // In turn order.
   seats: Seat[];
   // Index into seats of the seat to move; null once the match is over.
   turn: number | null;
   ranks: Record<string, number>;
-  outcome: null | "decided" | "draw";
+  outcome: null | "decided" | "draw" | "forfeit";
   winningLines: { seatId: string; line: Point[] }[];
   lastMove: { point: Point; seatId: string } | null;
 };
@@ -38,6 +41,11 @@ export type MoveResult =
 
 export function colorsFor(mode: Mode): Color[] {
   return mode === "1v1v1" ? ["black", "white", "red"] : ["black", "white"];
+}
+
+// Three colors on one board block each other too often for five: 1:1:1 plays to four.
+export function winLengthFor(mode: Mode): number {
+  return mode === "1v1v1" ? 4 : WIN_LENGTH;
 }
 
 export function createMatch(mode: Mode, humanColor: Color): MatchState {
@@ -60,6 +68,7 @@ export function createMatch(mode: Mode, humanColor: Color): MatchState {
 
   return {
     mode,
+    winLength: winLengthFor(mode),
     board: createBoard(),
     seats,
     turn: 0,
@@ -74,7 +83,7 @@ export function playMove(state: MatchState, point: Point): MoveResult {
   const seat = currentSeat(state);
   if (seat === null) return { ok: false, reason: "finished" };
 
-  const verdict = evaluateMove(state.board, point, seat.color);
+  const verdict = evaluateMove(state.board, point, seat.color, state.winLength);
   if (verdict.kind === "occupied") return { ok: false, reason: "occupied" };
   if (verdict.kind === "forbidden") return { ok: false, reason: verdict.rule };
 
@@ -90,7 +99,7 @@ export function playMove(state: MatchState, point: Point): MoveResult {
   }
 
   const nextTurn = nextActiveTurn(next, state.turn!);
-  if (isBoardFull(board) || legalMoves(board, next.seats[nextTurn].color).length === 0) {
+  if (isBoardFull(board) || legalMoves(board, next.seats[nextTurn].color, state.winLength).length === 0) {
     return { ok: true, state: settleDraw(next) };
   }
   return { ok: true, state: { ...next, turn: nextTurn } };
@@ -117,6 +126,24 @@ function recordWin(state: MatchState, winner: Seat): MatchState {
     return settleDraw({ ...state, ranks });
   }
   return { ...state, ranks };
+}
+
+// A seat gives up: its color loses and the match ends. In 1:1 and 2:2 the
+// other side wins; in 1:1:1 the giver-up is last and the rest share the next
+// rank (or keep a rank they already earned).
+export function forfeit(state: MatchState, seatId: string): MatchState {
+  const quitter = state.seats.find((seat) => seat.id === seatId);
+  if (!quitter || state.turn === null || state.ranks[seatId] !== undefined) return state;
+
+  const ranks = { ...state.ranks };
+  const open = state.seats.filter((seat) => ranks[seat.id] === undefined);
+  const losers = open.filter((seat) => seat.color === quitter.color);
+  const others = open.filter((seat) => seat.color !== quitter.color);
+  const shared = Object.keys(ranks).length + 1;
+  for (const seat of others) ranks[seat.id] = shared;
+  const lastRank = state.mode === "1v1v1" ? shared + others.length : shared + 1;
+  for (const seat of losers) ranks[seat.id] = lastRank;
+  return { ...state, ranks, outcome: "forfeit", turn: null };
 }
 
 // Every seat still without a rank shares the next rank.

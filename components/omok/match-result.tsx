@@ -18,6 +18,12 @@ type MatchResultProps = {
   onChangeSettings: () => void;
 };
 
+const TITLE = {
+  decided: "대국 결과",
+  draw: "무승부로 끝났습니다",
+  forfeit: "포기했습니다",
+} as const;
+
 export function MatchResult({ match, onReplay, onChangeSettings }: MatchResultProps) {
   const me = match.seats.find((seat) => seat.controller === "human")!;
   // 1:1:1 — I won first and only engine seats were left.
@@ -29,7 +35,7 @@ export function MatchResult({ match, onReplay, onChangeSettings }: MatchResultPr
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{match.outcome === "draw" ? "무승부로 끝났습니다" : "대국 결과"}</CardTitle>
+        <CardTitle>{TITLE[match.outcome!]}</CardTitle>
         <CardDescription>
           나는 {match.ranks[me.id]}위입니다.
           {endedWithEnginesOnly && " 남은 자리가 모두 엔진 플레이어라 공동 2위로 끝냈습니다."}

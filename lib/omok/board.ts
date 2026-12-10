@@ -6,6 +6,10 @@ export type Board = { size: number; cells: Cell[] };
 // Temporary board size; PRODUCT.md defers the real value.
 export const BOARD_SIZE = 15;
 
+// Stones in a row that win a match: exactly this many. Forbidden moves
+// (3-3, 4-4) are defined for the standard length only.
+export const WIN_LENGTH = 5;
+
 export type MoveVerdict =
   | { kind: "occupied" }
   | { kind: "forbidden"; rule: "3-3" | "4-4" }
@@ -129,7 +133,13 @@ function isOpenThree(line: LineCell[]): boolean {
   return false;
 }
 
-export function evaluateMove(board: Board, point: Point, color: Color): MoveVerdict {
+// A "five" verdict means exactly `winLength` stones in a row, whatever the length.
+export function evaluateMove(
+  board: Board,
+  point: Point,
+  color: Color,
+  winLength: number = WIN_LENGTH,
+): MoveVerdict {
   if (cellAt(board, point) !== null) return { kind: "occupied" };
 
   let fours = 0;
@@ -137,7 +147,7 @@ export function evaluateMove(board: Board, point: Point, color: Color): MoveVerd
   for (const direction of DIRECTIONS) {
     const line = readLine(board, point, direction, color);
     const [start, end] = runAround(line, REACH);
-    if (end - start + 1 === 5) {
+    if (end - start + 1 === winLength) {
       const [dr, dc] = direction;
       const winning: Point[] = [];
       for (let i = start; i <= end; i++) {
@@ -151,16 +161,22 @@ export function evaluateMove(board: Board, point: Point, color: Color): MoveVerd
     if (directionFours === 0 && isOpenThree(line)) openThrees++;
   }
 
+  if (winLength !== WIN_LENGTH) return { kind: "normal" };
   if (fours >= 2) return { kind: "forbidden", rule: "4-4" };
   if (openThrees >= 2) return { kind: "forbidden", rule: "3-3" };
   return { kind: "normal" };
 }
 
-export function isLegalMove(board: Board, point: Point, color: Color): boolean {
-  const verdict = evaluateMove(board, point, color);
+export function isLegalMove(
+  board: Board,
+  point: Point,
+  color: Color,
+  winLength: number = WIN_LENGTH,
+): boolean {
+  const verdict = evaluateMove(board, point, color, winLength);
   return verdict.kind === "five" || verdict.kind === "normal";
 }
 
-export function legalMoves(board: Board, color: Color): Point[] {
-  return emptyPoints(board).filter((point) => isLegalMove(board, point, color));
+export function legalMoves(board: Board, color: Color, winLength: number = WIN_LENGTH): Point[] {
+  return emptyPoints(board).filter((point) => isLegalMove(board, point, color, winLength));
 }
