@@ -69,3 +69,19 @@ test("포기하기는 한 번 더 확인한 뒤 판을 끝내고 결과를 보�
   act(() => vi.advanceTimersByTime(ENGINE_DELAY_MS * 3));
   expect(board().querySelectorAll("[data-stone]")).toHaveLength(stones);
 });
+
+test("진행 순서가 인원 수만큼 순서대로 나열되고 차례인 자리만 강조된다", () => {
+  render(<OmokGame />);
+  fireEvent.click(screen.getByRole("button", { name: "대국 시작" }));
+
+  const order = () => within(screen.getByRole("list", { name: "진행 순서" })).getAllByRole("listitem");
+  const chips = () => order().filter((item) => item.getAttribute("aria-hidden") === null);
+  expect(chips().map((item) => item.textContent)).toEqual(["흑나", "백"]);
+  expect(chips()[0]).toHaveAttribute("aria-current", "step");
+  expect(chips()[1]).not.toHaveAttribute("aria-current");
+
+  // Right after my move the engine seat is up.
+  fireEvent.click(point("A1"));
+  expect(chips()[1]).toHaveAttribute("aria-current", "step");
+  expect(chips()[0]).not.toHaveAttribute("aria-current");
+});
