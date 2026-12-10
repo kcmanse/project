@@ -165,9 +165,9 @@ describe("승부와 순위", () => {
     expect(match.winningLines[0].seatId).toBe("black-1");
   });
 
-  test("1:1:1에서 먼저 이긴 자리는 1위로 빠지고 돌은 남으며 나머지가 순서대로 계속 둔다", () => {
+  test("1:1:1에서 엔진이 먼저 이기면 1위로 빠지고 돌은 남으며 나와 남은 엔진이 순서대로 계속 둔다", () => {
     const firstWin = play(
-      createMatch("1v1v1", "black"),
+      createMatch("1v1v1", "white"),
       at(7, 3), at(0, 0), at(14, 0),
       at(7, 4), at(0, 2), at(14, 2),
       at(7, 5), at(0, 4), at(14, 4),
@@ -185,9 +185,25 @@ describe("승부와 순위", () => {
     expect(currentSeat(afterRed)?.id).toBe("white");
   });
 
-  test("1:1:1에서 다음 5목을 만든 자리가 2위, 남은 자리가 3위다", () => {
+  test("1:1:1에서 내가 1위로 빠져 엔진 플레이어만 남으면 바로 무승부로 끝나고 남은 두 자리가 공동 2위다", () => {
+    // Black is the human seat here and makes the first five.
     const match = play(
       createMatch("1v1v1", "black"),
+      at(7, 3), at(0, 0), at(14, 0),
+      at(7, 4), at(0, 2), at(14, 2),
+      at(7, 5), at(0, 4), at(14, 4),
+      at(7, 6), at(0, 6), at(14, 6),
+      at(7, 7),
+    );
+    expect(match.outcome).toBe("draw");
+    expect(match.turn).toBeNull();
+    expect(match.ranks).toEqual({ black: 1, white: 2, red: 2 });
+    expect(match.winningLines.map((entry) => entry.seatId)).toEqual(["black"]);
+  });
+
+  test("1:1:1에서 다음 5목을 만든 자리가 2위, 남은 자리가 3위다", () => {
+    const match = play(
+      createMatch("1v1v1", "white"),
       at(7, 3), at(0, 0), at(14, 0),
       at(7, 4), at(0, 1), at(14, 2),
       at(7, 5), at(0, 2), at(14, 4),
@@ -244,7 +260,7 @@ describe("무승부", () => {
     const board = patternBoard(["black", "white", "red"]);
     [1, 2, 3, 4].forEach((col) => (board.cells[col] = "black"));
     board.cells[0] = null;
-    const result = play({ ...createMatch("1v1v1", "black"), board }, at(0, 0));
+    const result = play({ ...createMatch("1v1v1", "white"), board }, at(0, 0));
     expect(result.outcome).toBe("draw");
     expect(result.ranks).toEqual({ black: 1, white: 2, red: 2 });
   });

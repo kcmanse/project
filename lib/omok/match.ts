@@ -112,6 +112,10 @@ function recordWin(state: MatchState, winner: Seat): MatchState {
     ranks[remaining[0].id] = Object.keys(ranks).length + 1;
     return { ...state, ranks, outcome: "decided", turn: null };
   }
+  // Nobody is left to watch engines play each other out: end it as a draw.
+  if (remaining.every((seat) => seat.controller === "engine")) {
+    return settleDraw({ ...state, ranks });
+  }
   return { ...state, ranks };
 }
 

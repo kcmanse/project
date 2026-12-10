@@ -20,13 +20,20 @@ type MatchResultProps = {
 
 export function MatchResult({ match, onReplay, onChangeSettings }: MatchResultProps) {
   const me = match.seats.find((seat) => seat.controller === "human")!;
+  // 1:1:1 — I won first and only engine seats were left.
+  const endedWithEnginesOnly =
+    match.mode === "1v1v1" && match.outcome === "draw" && match.ranks[me.id] === 1 &&
+    match.seats.every((seat) => seat.id === me.id || match.ranks[seat.id] === 2);
   const standings = [...match.seats].sort((a, b) => match.ranks[a.id] - match.ranks[b.id]);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{match.outcome === "draw" ? "무승부로 끝났습니다" : "대국 결과"}</CardTitle>
-        <CardDescription>나는 {match.ranks[me.id]}위입니다.</CardDescription>
+        <CardDescription>
+          나는 {match.ranks[me.id]}위입니다.
+          {endedWithEnginesOnly && " 남은 자리가 모두 엔진 플레이어라 공동 2위로 끝냈습니다."}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <ol aria-label="순위" className="flex flex-col gap-2 text-sm">

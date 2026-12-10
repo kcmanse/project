@@ -60,7 +60,6 @@ export function OmokGame() {
 
   const seat = currentSeat(match);
   const me = match.seats.find((candidate) => candidate.controller === "human")!;
-  const myRank = match.ranks[me.id];
   const lastMove = match.lastMove;
   const lastSeat = lastMove && match.seats.find((candidate) => candidate.id === lastMove.seatId);
 
@@ -114,12 +113,6 @@ export function OmokGame() {
               <Alert variant="destructive">
                 <AlertTitle>{notice}</AlertTitle>
                 <AlertDescription>그 자리에는 둘 수 없습니다. 다른 자리를 고르세요.</AlertDescription>
-              </Alert>
-            )}
-            {match.outcome === null && myRank !== undefined && (
-              <Alert>
-                <AlertTitle>{myRank}위로 확정됐습니다</AlertTitle>
-                <AlertDescription>남은 자리가 끝까지 두는 것을 지켜보세요.</AlertDescription>
               </Alert>
             )}
             <SeatList match={match} />
